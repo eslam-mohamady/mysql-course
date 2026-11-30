@@ -89,9 +89,9 @@
 -- for ($attempt = 1; $attempt <= 3; $attempt++) {
 -- try { /* transaction */ break; }
 -- catch (PDOException $e) {
-        if ($e->errorInfo[1] !== 1213) throw $e;   // 1213 = deadlock
-        usleep(100000 * $attempt);
-    }
+--         if ($e->errorInfo[1] !== 1213) throw $e;   // 1213 = deadlock
+--         usleep(100000 * $attempt);
+--     }
 -- }
 
 -- ملاحظة: deadlock مش خطأ في الكود بالضرورة، هو نتيجة تزامن. أعِد المحاولة، بس متعملش retry لعملية غير آمنة التكرار (زي الدفع) من غير idempotency.

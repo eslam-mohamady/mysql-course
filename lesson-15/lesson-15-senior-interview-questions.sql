@@ -64,13 +64,13 @@ CREATE INDEX idx_orders_date ON orders (order_date, customer_id);
 -- --------------------------------------------------------------
 
 -- 1) دالة على العمود
-WHERE YEAR(order_date) = 2026
+-- WHERE YEAR(order_date) = 2026
 
 -- 2) بادئة wildcard
-WHERE name LIKE '%Ahmed'
+-- WHERE name LIKE '%Ahmed'
 
 -- 3) عمود بقيم قليلة جدًا (low cardinality)
-WHERE status = 'paid'      -- 90% من الصفوف
+-- WHERE status = 'paid'      -- 90% من الصفوف
 
 -- 4) الاستعلام بيرجع معظم الجدول
 SELECT * FROM orders;
@@ -84,11 +84,11 @@ SELECT * FROM orders;
 CREATE INDEX idx_dept_salary ON employees (dept_id, salary);
 
 -- مستخدم:
-WHERE dept_id = 1 AND salary > 10000
-WHERE dept_id = 1 ORDER BY salary DESC
+-- WHERE dept_id = 1 AND salary > 10000
+-- WHERE dept_id = 1 ORDER BY salary DESC
 
 -- مش مستخدم بكفاءة:
-WHERE salary > 10000
+-- WHERE salary > 10000
 
 -- ملاحظة: leftmost prefix: الـ index بيتقرأ من الشمال. ترتيب الأعمدة: المساواة الأول، وبعدين المدى والترتيب.
 

@@ -43,12 +43,12 @@ DROP INDEX idx_emp_name ON employees;
 CREATE INDEX idx_dept_salary ON employees (dept_id, salary);
 
 -- الـ index ده بيخدم:
-WHERE dept_id = 1
-WHERE dept_id = 1 AND salary > 10000
-WHERE dept_id = 1 ORDER BY salary
+-- WHERE dept_id = 1
+-- WHERE dept_id = 1 AND salary > 10000
+-- WHERE dept_id = 1 ORDER BY salary
 
 -- ومابيخدمش:
-WHERE salary > 10000            -- بدأ بالعمود التاني
+-- WHERE salary > 10000            -- بدأ بالعمود التاني
 
 -- ملاحظة: القاعدة: ترتيب الأعمدة في الـ index مهم. ابدأ بالعمود اللي بتفلتر بيه أكتر، والعمود اللي بتفلتر بيه بمساواة قبل اللي بمدى.
 

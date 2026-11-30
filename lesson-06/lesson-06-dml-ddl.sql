@@ -5,6 +5,11 @@
 -- INSERT و UPDATE و DELETE، وبعدها CREATE و ALTER و DROP، والقيود وأنواع البيانات.
 --
 -- المتطلبات: نفّذ 00-setup.sql الأول (قاعدة بيانات company).
+--
+-- ملاحظة أمان: الدرس ده بيشرح أوامر الحذف والإسقاط (DELETE / TRUNCATE / DROP).
+-- عشان الداتا الأصلية بتاعة جدول orders محتاجاها دروس جاية (10 و 14 و 15 و 16
+-- والتمارين)، كل التجارب الخطيرة هنا بتتعمل على نسخة تجريبية اسمها orders_demo،
+-- مش على الجدول الأصلي. جدول orders بيفضل زي ما هو.
 -- ==============================================================
 
 -- --------------------------------------------------------------
@@ -33,12 +38,20 @@ INSERT INTO employees (name, salary, dept_id) VALUES
   ('Adel',  7200, 3),
   ('Nada',  8800, 2);
 
+-- الأول نعمل جدول الأرشيف (لازم الجدول يكون موجود قبل ما ندخّل فيه):
+CREATE TABLE employees_archive (
+  emp_id INT PRIMARY KEY,
+  name   VARCHAR(100) NOT NULL,
+  salary DECIMAL(10,2)
+);
+
 INSERT INTO employees_archive (emp_id, name, salary)
 SELECT emp_id, name, salary
 FROM employees
 WHERE dept_id = 3;
 
 -- ملاحظة: الإدخال المتعدد أسرع من أمر لكل صف. INSERT ... SELECT بياخد نتيجة استعلام جاهزة.
+-- ملاحظة: لو نفّذت INSERT ... SELECT قبل CREATE TABLE هيطلع Error 1146: Table doesn't exist.
 
 -- --------------------------------------------------------------
 -- 4) UPDATE: أخطر أمر
@@ -58,15 +71,24 @@ SELECT * FROM employees WHERE dept_id = 1;
 -- ملاحظة: قبل أي UPDATE أو DELETE نفّذ SELECT بنفس شرط WHERE، واتأكد من عدد الصفوف. لو العميل مفعّل Safe Updates هيرفض UPDATE من غير WHERE.
 
 -- --------------------------------------------------------------
--- 5) DELETE و TRUNCATE و DROP
+-- 5) DELETE و TRUNCATE و DROP (على نسخة تجريبية)
 -- --------------------------------------------------------------
 
-DELETE FROM orders
+-- نعمل نسخة تجريبية من orders عشان نجرب عليها براحتنا.
+-- CREATE TABLE ... AS SELECT بينسخ البيانات بس، من غير القيود والفهارس.
+CREATE TABLE orders_demo AS SELECT * FROM orders;
+
+SELECT COUNT(*) FROM orders_demo;   -- 6 صفوف زي الأصلي
+
+DELETE FROM orders_demo
 WHERE order_date < '2026-02-01';   -- صفوف محددة، ممكن ROLLBACK
 
-TRUNCATE TABLE orders;             -- كل الصفوف، أسرع، بيعمل reset للـ AUTO_INCREMENT
+TRUNCATE TABLE orders_demo;        -- كل الصفوف، أسرع، بيعمل reset للـ AUTO_INCREMENT
 
-DROP TABLE orders;                 -- الجدول نفسه بيختفي
+DROP TABLE orders_demo;            -- الجدول التجريبي نفسه بيختفي
+
+-- الجدول الأصلي orders سليم 100% — الدروس الجاية هتستخدمه:
+SELECT COUNT(*) FROM orders;       -- لسه 6 صفوف
 
 -- ملاحظة: DELETE بيقدر يتراجع عنه جوه transaction، TRUNCATE و DROP لأ.
 
@@ -74,16 +96,17 @@ DROP TABLE orders;                 -- الجدول نفسه بيختفي
 -- 6) CREATE TABLE كامل بكل القيود
 -- --------------------------------------------------------------
 
-CREATE TABLE orders (
+-- نعيد إنشاء الجدول التجريبي orders_demo بس المرة دي بالتعريف الكامل:
+CREATE TABLE orders_demo (
   order_id    INT AUTO_INCREMENT PRIMARY KEY,
   customer_id INT NOT NULL,
   amount      DECIMAL(10,2) NOT NULL,
   status      VARCHAR(20) NOT NULL DEFAULT 'pending',
   order_date  DATE NOT NULL,
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_order_customer FOREIGN KEY (customer_id)
+  CONSTRAINT fk_demo_customer FOREIGN KEY (customer_id)
     REFERENCES customers(customer_id),
-  CONSTRAINT chk_amount CHECK (amount > 0)
+  CONSTRAINT chk_demo_amount CHECK (amount > 0)
 );
 
 -- ملاحظة: AUTO_INCREMENT للترقيم، PRIMARY KEY للتمييز، NOT NULL للزم، DEFAULT للقيمة الافتراضية، CHECK لقاعدة على القيمة.
@@ -111,9 +134,12 @@ CREATE TABLE orders (
 ALTER TABLE employees
   ADD COLUMN email VARCHAR(120) NULL;
 
+-- مثال إضافة قيد على جدول موجود: نربط manager_id بـ emp_id في نفس الجدول
+-- (جدول employees عنده أصلًا قيد fk_emp_dept على dept_id من 00-setup.sql،
+--  فمش هنضيف قيد مكرر على نفس العمود):
 ALTER TABLE employees
-  ADD CONSTRAINT fk_dept
-  FOREIGN KEY (dept_id) REFERENCES departments(dept_id);
+  ADD CONSTRAINT fk_emp_manager
+  FOREIGN KEY (manager_id) REFERENCES employees(emp_id);
 
 ALTER TABLE employees
   RENAME COLUMN email TO work_email;
@@ -127,12 +153,14 @@ ALTER TABLE employees
 -- 9) ON DELETE: سلوك الربط
 -- --------------------------------------------------------------
 
+-- مثال على شكل القيد (للقراءة بس، مش للتنفيذ):
+--
 -- CONSTRAINT fk_order_customer FOREIGN KEY (customer_id)
--- REFERENCES customers(customer_id)
-  ON DELETE RESTRICT     -- يمنع الحذف (الافتراضي)
-  ON UPDATE CASCADE;     -- لو المفتاح اتغيّر، اتبع
-
--- بدائل: CASCADE (امسح الأبناء)، SET NULL (خليها NULL)
+--   REFERENCES customers(customer_id)
+--   ON DELETE RESTRICT     -- يمنع الحذف (الافتراضي)
+--   ON UPDATE CASCADE;     -- لو المفتاح اتغيّر، اتبع
+--
+-- بدائل ON DELETE: CASCADE (امسح الأبناء)، SET NULL (خليها NULL)
 
 -- ملاحظة: RESTRICT أأمن في أغلب الحالات. CASCADE مريح لكن ممكن يمسح بيانات مش متوقعة.
 
@@ -141,6 +169,7 @@ ALTER TABLE employees
 -- --------------------------------------------------------------
 -- * DML على البيانات (وممكن يتراجع)، DDL على الهيكل (commit ضمني).
 -- * UPDATE و DELETE دايمًا بـ WHERE، وبعد SELECT للتأكد.
+-- * جرّب أوامر الحذف والإسقاط على نسخة تجريبية، مش على الجداول الأصلية.
 -- * القيم المالية DECIMAL، والتواريخ DATE/DATETIME، والنصوص VARCHAR بطول منطقي.
 -- * القيود (PK, FK, NOT NULL, UNIQUE, CHECK) هي اللي بتحمي البيانات من الكود الغلط.
 

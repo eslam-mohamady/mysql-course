@@ -68,7 +68,7 @@ GROUP BY month;
 -- --------------------------------------------------------------
 
 -- MySQL                              -- PostgreSQL
-SELECT ... LIMIT 10;                   SELECT ... LIMIT 10;
+-- SELECT ... LIMIT 10;                   SELECT ... LIMIT 10;
 -- IFNULL(x, 0)                           COALESCE(x, 0)
 -- NOW()                                  NOW()
 -- AUTO_INCREMENT                         GENERATED ... AS IDENTITY / SERIAL
@@ -122,7 +122,7 @@ SHOW ENGINE INNODB STATUS;        -- deadlocks الأخيرة
 
 -- // ومراقبة الاستعلامات في التطوير
 -- DB::listen(function ($query) {
-    if ($query->time > 200) { logger($query->sql, $query->bindings); }
+--     if ($query->time > 200) { logger($query->sql, $query->bindings); }
 -- });
 
 -- ملاحظة: أي استعلام بطيء في التطوير هيبقى كارثة في الإنتاج مع بيانات أكتر.
